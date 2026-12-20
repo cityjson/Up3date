@@ -163,9 +163,7 @@ class CityJSONExporter:
         """Creates a typed geometry object and attaches it to the correct CityObject in doc."""
         stored_cityjson_id = city_object.get(CITYJSON_ID_PROPERTY)
         city_object_id = (
-            stored_cityjson_id
-            if isinstance(stored_cityjson_id, str)
-            else objid.split(" ", maxsplit=2)[2]
+            stored_cityjson_id if isinstance(stored_cityjson_id, str) else objid
         )
 
         # Validate lod custom property
