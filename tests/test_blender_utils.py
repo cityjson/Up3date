@@ -16,8 +16,13 @@ class PropertyBag(dict):
 
 
 class IdentityMatrix:
+    def __init__(self, x=0.0, y=0.0, z=0.0):
+        self.x = x
+        self.y = y
+        self.z = z
+
     def __matmul__(self, vector):
-        return vector
+        return (vector[0] + self.x, vector[1] + self.y, vector[2] + self.z)
 
 
 class RemovableList(list):
@@ -123,11 +128,45 @@ def test_bbox_combines_objects_and_restores_axis_translation():
         }
     )
     objects = [
-        SimpleNamespace(bound_box=[(-1, -2, -3), (2, 3, 4)]),
-        SimpleNamespace(bound_box=[(-5, 0, 1), (1, 8, 9)]),
+        SimpleNamespace(
+            type="MESH",
+            bound_box=[(-1, -2, -3), (2, 3, 4)],
+            matrix_world=IdentityMatrix(),
+        ),
+        SimpleNamespace(
+            type="MESH",
+            bound_box=[(-5, 0, 1), (1, 8, 9)],
+            matrix_world=IdentityMatrix(),
+        ),
     ]
 
     assert scene.bbox(objects) == ([5, 18, 27], [12, 28, 39])
+
+
+def test_bbox_applies_world_transforms_and_ignores_non_mesh_objects():
+    objects = [
+        SimpleNamespace(
+            type="MESH",
+            bound_box=[(0, 0, 0), (1, 2, 3)],
+            matrix_world=IdentityMatrix(),
+        ),
+        SimpleNamespace(
+            type="MESH",
+            bound_box=[(0, 0, 0), (1, 2, 3)],
+            matrix_world=IdentityMatrix(x=10, y=20, z=30),
+        ),
+        SimpleNamespace(
+            type="EMPTY",
+            bound_box=[(-100, -100, -100), (100, 100, 100)],
+            matrix_world=IdentityMatrix(),
+        ),
+    ]
+
+    assert scene.bbox(objects) == ([0, 0, 0], [11, 22, 33])
+
+
+def test_bbox_returns_zero_extent_without_mesh_objects():
+    assert scene.bbox([]) == ([0.0, 0.0, 0.0], [0.0, 0.0, 0.0])
 
 
 @pytest.mark.parametrize(
@@ -273,7 +312,11 @@ def test_semantic_helpers_ignore_objects_without_materials():
 def test_export_metadata_uses_world_crs_and_scene_bounds():
     bpy.context.scene.world["CRS"] = "https://example.test/crs"
     bpy.data.objects = [
-        SimpleNamespace(bound_box=[(0, 1, 2), (3.1234, 4.5678, 5.9999)])
+        SimpleNamespace(
+            type="MESH",
+            bound_box=[(0, 1, 2), (3.1234, 4.5678, 5.9999)],
+            matrix_world=IdentityMatrix(),
+        )
     ]
     doc = CityJSONDocument()
 
