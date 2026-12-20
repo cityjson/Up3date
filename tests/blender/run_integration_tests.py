@@ -31,12 +31,17 @@ import Up3date
 from Up3date import addon
 from Up3date.blender.exporter import CityJSONExporter
 from Up3date.blender.importer import CityJSONImporter
+from Up3date.blender.material import (
+    BasicMaterialFactory,
+    CityObjectTypeMaterialFactory,
+)
 from Up3date.blender.scene import (
     create_mesh_object,
     get_collection,
     remove_scene_objects,
 )
 from Up3date.models.cityjson import CityJSONDocument
+from Up3date.models.geomprimitives import Semantics
 
 
 class BlenderIntegrationTests(unittest.TestCase):
@@ -68,6 +73,27 @@ class BlenderIntegrationTests(unittest.TestCase):
         self.assertEqual(tuple(mesh_object.data.polygons[0].vertices), (0, 1, 2))
         self.assertIs(mesh_object.data.materials[0], material)
         self.assertIn(mesh_object, collection.objects.values())
+
+    def test_material_factories_set_principled_base_color(self) -> None:
+        cases = [
+            (
+                BasicMaterialFactory().get_material(Semantics(type="RoofSurface")),
+                (0.9, 0.057, 0.086, 1.0),
+            ),
+            (
+                CityObjectTypeMaterialFactory().get_material("Road"),
+                (0.4, 0.4, 0.4, 1.0),
+            ),
+        ]
+        for material, expected_color in cases:
+            self.assertEqual(tuple(material.diffuse_color), expected_color)
+            bsdf = next(
+                node
+                for node in material.node_tree.nodes
+                if node.type == "BSDF_PRINCIPLED"
+            )
+            base_color = tuple(bsdf.inputs["Base Color"].default_value)
+            self.assertEqual(base_color, expected_color)
 
     def test_addon_registration_and_operator(self) -> None:
         Up3date.register()
