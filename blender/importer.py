@@ -131,6 +131,12 @@ class CityJSONImporter:
             offy = -bpy.context.scene.world["Axis_Origin_Y_translation"]
             offz = -bpy.context.scene.world["Axis_Origin_Z_translation"]
             translation = coord_translate_by_offset(vertices, offx, offy, offz)
+        elif not vertices:
+            translation = coord_translate_by_offset(vertices, 0.0, 0.0, 0.0)
+
+            bpy.context.scene.world["Axis_Origin_X_translation"] = 0.0
+            bpy.context.scene.world["Axis_Origin_Y_translation"] = 0.0
+            bpy.context.scene.world["Axis_Origin_Z_translation"] = 0.0
         else:
             translation = coord_translate_axis_origin(vertices)
 

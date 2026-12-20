@@ -73,6 +73,18 @@ def test_prepare_vertices_applies_cityjson_transform():
     assert bpy.context.scene.world["transform.Z_translate"] == 30
 
 
+def test_prepare_vertices_handles_empty_vertices():
+    parser = importer.CityJSONImporter("city.json", "CITY_OBJECTS")
+    parser.document = CityJSONDocument(vertices=[])
+
+    parser.prepare_vertices()
+
+    assert parser.vertices == ()
+    assert bpy.context.scene.world["Axis_Origin_X_translation"] == 0.0
+    assert bpy.context.scene.world["Axis_Origin_Y_translation"] == 0.0
+    assert bpy.context.scene.world["Axis_Origin_Z_translation"] == 0.0
+
+
 def test_prepare_vertices_reuses_existing_axis_translation():
     bpy.context.scene.world.update(
         {
