@@ -16,6 +16,40 @@ from .scene import assign_properties
 Color = tuple[float, float, float, float]
 
 
+def _set_material_color(mat: BlenderMaterial, color: Color) -> None:
+    """Set the viewport display color and the Principled BSDF base color.
+
+    Blender 5.0 removed non-node-based materials, so ``diffuse_color`` alone is
+    only used by the solid viewport shading. Material preview/render/export use
+    the node tree, whose Principled BSDF Base Color must be updated as well.
+    """
+    mat.diffuse_color = color
+    node_tree = mat.node_tree
+    if node_tree is None:
+        if not hasattr(mat, "use_nodes"):
+            return
+        mat.use_nodes = True
+        node_tree = mat.node_tree
+        if node_tree is None:
+            return
+
+    bsdf = next(
+        (node for node in node_tree.nodes if node.type == "BSDF_PRINCIPLED"),
+        None,
+    )
+    if bsdf is None:
+        bsdf = node_tree.nodes.new("ShaderNodeBsdfPrincipled")
+        output = next(
+            (node for node in node_tree.nodes if node.type == "OUTPUT_MATERIAL"),
+            None,
+        )
+        if output is None:
+            output = node_tree.nodes.new("ShaderNodeOutputMaterial")
+        node_tree.links.new(bsdf.outputs["BSDF"], output.inputs["Surface"])
+
+    bsdf.inputs["Base Color"].default_value = color
+
+
 class TypedCityObject(Protocol):
     type: str
 
@@ -45,7 +79,7 @@ class BasicMaterialFactory:
 
         assign_properties(mat, surface.to_dict())
 
-        mat.diffuse_color = self.get_surface_color(surface.type)
+        _set_material_color(mat, self.get_surface_color(surface.type))
 
         return mat
 
@@ -123,7 +157,7 @@ class CityObjectTypeMaterialFactory:
         """Returns a new material based on the semantic surface of the object"""
         mat = bpy.data.materials.new(name=name)
 
-        mat.diffuse_color = color
+        _set_material_color(mat, color)
 
         return mat
 

@@ -24,9 +24,40 @@ class CustomPropertyOwner(Protocol):
     def __setitem__(self, key: str, value: object) -> None: ...
 
 
+class ShaderNodeSocket(Protocol):
+    default_value: object
+
+
+class ShaderNodeSockets(Protocol):
+    def __getitem__(self, key: str) -> ShaderNodeSocket: ...
+
+
+class ShaderNode(Protocol):
+    type: str
+    inputs: ShaderNodeSockets
+    outputs: ShaderNodeSockets
+
+
+class ShaderNodes(Protocol):
+    def __iter__(self) -> Iterator[ShaderNode]: ...
+
+    def new(self, node_type: str) -> ShaderNode: ...
+
+
+class ShaderNodeLinks(Protocol):
+    def new(self, output: ShaderNodeSocket, input: ShaderNodeSocket) -> object: ...
+
+
+class ShaderNodeTree(Protocol):
+    nodes: ShaderNodes
+    links: ShaderNodeLinks
+
+
 class BlenderMaterial(CustomPropertyOwner, Protocol):
     name: str
     diffuse_color: tuple[float, float, float, float]
+    node_tree: ShaderNodeTree | None
+    use_nodes: bool
 
     def __getitem__(self, key: str) -> object: ...
 
