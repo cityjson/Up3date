@@ -10,7 +10,12 @@ from Up3date.blender.material import (
     CityObjectTypeMaterialFactory,
     ReuseMaterialFactory,
 )
-from Up3date.models.geomprimitives import GeometrySemantics, MultiSurface, Semantics
+from Up3date.models.geomprimitives import (
+    GeometrySemantics,
+    MultiSurface,
+    Semantics,
+    Solid,
+)
 
 
 class FakeMaterial(dict):
@@ -73,6 +78,39 @@ def test_basic_material_factory_flattens_semantic_values():
     ]
     assert values == [0, 1]
     assert BasicMaterialFactory().get_materials() == ([], [])
+
+
+def test_basic_material_factory_flattens_all_solid_shell_semantic_values():
+    geometry = Solid(
+        lod="2",
+        semantics=GeometrySemantics(
+            surfaces=[Semantics(type="WallSurface"), Semantics(type="RoofSurface")],
+            values=[[0], [1, None]],
+        ),
+    )
+
+    materials, values = BasicMaterialFactory().get_materials(geometry=geometry)
+
+    assert [material.name for material in materials] == [
+        "WallSurface",
+        "RoofSurface",
+    ]
+    assert values == [0, 1, None]
+
+
+def test_basic_material_factory_handles_empty_semantic_values():
+    geometry = MultiSurface(
+        lod="2",
+        semantics=GeometrySemantics(
+            surfaces=[Semantics(type="WallSurface")],
+            values=[],
+        ),
+    )
+
+    materials, values = BasicMaterialFactory().get_materials(geometry=geometry)
+
+    assert [material.name for material in materials] == ["WallSurface"]
+    assert values == []
 
 
 def test_reuse_material_factory_reuses_matching_material(material_store):

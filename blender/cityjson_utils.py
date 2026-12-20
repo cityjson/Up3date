@@ -29,12 +29,14 @@ CITYJSON_DOCUMENT_EXTRAS_PROPERTY = "cityjson_document_extras"
 
 
 def clean_list(values: list[Any]) -> list[Any]:
-    """Creates a list of non list in case lists nested in lists exist"""
-
-    while isinstance(values[0], list):
-        values = values[0]
-
-    return values
+    """Flatten nested lists while preserving their order."""
+    flattened: list[Any] = []
+    for value in values:
+        if isinstance(value, list):
+            flattened.extend(clean_list(value))
+        else:
+            flattened.append(value)
+    return flattened
 
 
 def coord_translate_axis_origin(
