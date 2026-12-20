@@ -195,9 +195,7 @@ def test_create_mesh_structure_adds_geometry_and_semantics():
     doc = CityJSONDocument()
 
     city_object_id, vertices, polygons = (
-        exporter.CityJSONExporter.create_mesh_structure(
-            city_object, "0: [LoD1] building-1", doc
-        )
+        exporter.CityJSONExporter.create_mesh_structure(city_object, "building-1", doc)
     )
 
     assert city_object_id == "building-1"
@@ -221,8 +219,21 @@ def test_create_mesh_structure_rejects_invalid_properties(properties):
 
     with pytest.raises(SystemExit):
         exporter.CityJSONExporter.create_mesh_structure(
-            city_object, "0: [LoD1] building-1", CityJSONDocument()
+            city_object, "invalid", CityJSONDocument()
         )
+
+
+def test_create_mesh_structure_accepts_object_name_as_cityjson_id():
+    city_object = FakeBlenderObject(name="My Cube", lod="1", type="MultiSurface")
+    doc = CityJSONDocument()
+
+    city_object_id, _, _ = exporter.CityJSONExporter.create_mesh_structure(
+        city_object, "My Cube", doc
+    )
+
+    assert city_object_id == "My Cube"
+    assert "My Cube" in doc.city_objects
+    assert doc.city_objects["My Cube"].geometry[0].lod == "1"
 
 
 def test_export_geometry_and_semantics_writes_multi_surface(monkeypatch):
