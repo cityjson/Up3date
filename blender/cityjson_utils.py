@@ -151,10 +151,10 @@ def link_face_semantic_surface(
     geom.semantics.values[0].append(semantic_surface_lookup[name])
 
 
-def write_vertices_to_cityjson(
-    city_object: BlenderObject, vertex: Vector, doc: CityJSONDocument
-) -> None:
-    """Writes a vertex to doc.vertices after translating to the original CRS position."""
+def vertex_to_cityjson_coordinates(
+    city_object: BlenderObject, vertex: Vector
+) -> list[int | float]:
+    """Transforms a local vertex into the coordinate space stored in CityJSON."""
     coord = city_object.matrix_world @ vertex
     if (
         "transformed" in bpy.context.scene.world
@@ -178,17 +178,22 @@ def write_vertices_to_cityjson(
             (z - bpy.context.scene.world["transform.Z_translate"])
             / (bpy.context.scene.world["transform.Z_scale"] or 1)
         )
-        doc.vertices.append([x, y, z])
+        return [x, y, z]
     elif "Axis_Origin_X_translation" in bpy.context.scene.world:
-        doc.vertices.append(
-            [
-                coord[0] - bpy.context.scene.world["Axis_Origin_X_translation"],
-                coord[1] - bpy.context.scene.world["Axis_Origin_Y_translation"],
-                coord[2] - bpy.context.scene.world["Axis_Origin_Z_translation"],
-            ]
-        )
+        return [
+            coord[0] - bpy.context.scene.world["Axis_Origin_X_translation"],
+            coord[1] - bpy.context.scene.world["Axis_Origin_Y_translation"],
+            coord[2] - bpy.context.scene.world["Axis_Origin_Z_translation"],
+        ]
     else:
-        doc.vertices.append([coord[0], coord[1], coord[2]])
+        return [coord[0], coord[1], coord[2]]
+
+
+def write_vertices_to_cityjson(
+    city_object: BlenderObject, vertex: Vector, doc: CityJSONDocument
+) -> None:
+    """Writes a vertex to doc.vertices after translating to the original CRS position."""
+    doc.vertices.append(vertex_to_cityjson_coordinates(city_object, vertex))
 
 
 def remove_vertex_duplicates(doc: CityJSONDocument, precision: int = 3) -> int:
