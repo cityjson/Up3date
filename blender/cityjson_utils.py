@@ -118,7 +118,7 @@ def store_semantic_surfaces(
     for material in city_object.data.materials:
         if material is None:
             continue
-        semantic_type = material["type"]
+        semantic_type = material.get("type")
         if not isinstance(semantic_type, str):
             continue
         geom.semantics.surfaces.append(Semantics(type=semantic_type))
@@ -147,8 +147,11 @@ def link_face_semantic_surface(
         return
 
     name = material.name
-    assert semantic_surface_lookup is not None
-    geom.semantics.values[0].append(semantic_surface_lookup[name])
+    geom.semantics.values[0].append(
+        semantic_surface_lookup.get(name)
+        if semantic_surface_lookup is not None
+        else None
+    )
 
 
 def write_vertices_to_cityjson(

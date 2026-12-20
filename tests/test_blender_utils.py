@@ -230,7 +230,11 @@ def test_semantic_surfaces_are_stored_and_linked():
     wall.name = "Wall"
     invalid = PropertyBag(type=123)
     invalid.name = "Invalid"
-    city_object = SimpleNamespace(data=SimpleNamespace(materials=[wall, None, invalid]))
+    untagged = PropertyBag()
+    untagged.name = "Untagged"
+    city_object = SimpleNamespace(
+        data=SimpleNamespace(materials=[wall, None, invalid, untagged])
+    )
 
     lookup = cityjson_utils.store_semantic_surfaces(doc, city_object, 0, "building")
     cityjson_utils.link_face_semantic_surface(
@@ -250,9 +254,52 @@ def test_semantic_surfaces_are_stored_and_linked():
         SimpleNamespace(material_index=1),
     )
 
+    cityjson_utils.link_face_semantic_surface(
+        doc,
+        city_object,
+        0,
+        "building",
+        lookup,
+        SimpleNamespace(material_index=2),
+    )
+    cityjson_utils.link_face_semantic_surface(
+        doc,
+        city_object,
+        0,
+        "building",
+        lookup,
+        SimpleNamespace(material_index=3),
+    )
+
     assert lookup == {"Wall": 0}
     assert [surface.type for surface in geometry.semantics.surfaces] == ["WallSurface"]
-    assert geometry.semantics.values == [[0, None]]
+    assert geometry.semantics.values == [[0, None, None, None]]
+
+
+def test_exported_mesh_with_only_untagged_materials_keeps_faces_untyped():
+    geometry = MultiSurface(
+        lod="1", semantics=GeometrySemantics(surfaces=[], values=[[]])
+    )
+    doc = CityJSONDocument(
+        city_objects={"building": GenericCityObject(geometry=[geometry])}
+    )
+    material = PropertyBag()
+    material.name = "CustomMaterial"
+    city_object = SimpleNamespace(data=SimpleNamespace(materials=[material]))
+
+    lookup = cityjson_utils.store_semantic_surfaces(doc, city_object, 0, "building")
+    cityjson_utils.link_face_semantic_surface(
+        doc,
+        city_object,
+        0,
+        "building",
+        lookup,
+        SimpleNamespace(material_index=0),
+    )
+
+    assert lookup == {}
+    assert geometry.semantics.surfaces == []
+    assert geometry.semantics.values == [[None]]
 
 
 def test_semantic_helpers_ignore_objects_without_materials():
