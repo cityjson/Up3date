@@ -1,5 +1,6 @@
 """Blender scene utilities used by the CityJSON importer and exporter."""
 
+import math
 from collections.abc import Sequence
 from typing import Any, Protocol, TypeVar
 
@@ -159,50 +160,22 @@ def get_collection(collection_name: str) -> BlenderCollection:
 
 
 def bbox(objects: Sequence[BlenderObject]) -> tuple[list[float], list[float]]:
-    """Calculates the bounding box of the objects given"""
-    # Initialization
-    obj = objects[0]
-    bbox = obj.bound_box
-    xmax = bbox[0][0]
-    ymax = bbox[0][1]
-    zmax = bbox[0][2]
-    xmin = xmax
-    ymin = ymax
-    zmin = zmax
-    world_max_extent = [xmax, ymax, zmax]
-    world_min_extent = [xmin, ymin, zmin]
+    """Calculates the world-space bounding box of exported mesh objects."""
+    mesh_objects = [
+        obj for obj in objects if obj.type == "MESH" and len(obj.bound_box) > 0
+    ]
+    if not mesh_objects:
+        return [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
 
-    # Calculating bbox of the whole scene
-    for obj in objects:
-        bbox = obj.bound_box
-
-        xmax = bbox[0][0]
-        ymax = bbox[0][1]
-        zmax = bbox[0][2]
-
-        xmin = xmax
-        ymin = ymax
-        zmin = zmax
-
-        for i in range(len(bbox)):
-            xmax = max(xmax, bbox[i][0])
-            xmin = min(xmin, bbox[i][0])
-
-            ymax = max(ymax, bbox[i][1])
-            ymin = min(ymin, bbox[i][1])
-
-            zmax = max(zmax, bbox[i][2])
-            zmin = min(zmin, bbox[i][2])
-
-        object_max_extent = [xmax, ymax, zmax]
-        object_min_extent = [xmin, ymin, zmin]
-
-        world_max_extent[0] = max(world_max_extent[0], object_max_extent[0])
-        world_max_extent[1] = max(world_max_extent[1], object_max_extent[1])
-        world_max_extent[2] = max(world_max_extent[2], object_max_extent[2])
-        world_min_extent[0] = min(world_min_extent[0], object_min_extent[0])
-        world_min_extent[1] = min(world_min_extent[1], object_min_extent[1])
-        world_min_extent[2] = min(world_min_extent[2], object_min_extent[2])
+    world_min_extent = [math.inf, math.inf, math.inf]
+    world_max_extent = [-math.inf, -math.inf, -math.inf]
+    for obj in mesh_objects:
+        for corner in obj.bound_box:
+            world_corner = obj.matrix_world @ corner
+            for axis in range(3):
+                coordinate = float(world_corner[axis])
+                world_min_extent[axis] = min(world_min_extent[axis], coordinate)
+                world_max_extent[axis] = max(world_max_extent[axis], coordinate)
 
     # Translating back to original
     if "Axis_Origin_X_translation" in bpy.context.scene.world:

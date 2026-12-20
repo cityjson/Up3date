@@ -69,6 +69,32 @@ class BlenderIntegrationTests(unittest.TestCase):
         self.assertIs(mesh_object.data.materials[0], material)
         self.assertIn(mesh_object, collection.objects.values())
 
+    def test_export_metadata_uses_moved_mesh_world_bounds(self) -> None:
+        mesh_object = create_mesh_object(
+            "0: [LoD1] building-1",
+            [(0, 0, 0), (1, 0, 0), (0, 1, 0)],
+            [(0, 1, 2)],
+            [],
+            [],
+        )
+        mesh_object["type"] = "MultiSurface"
+        mesh_object["lod"] = "1"
+        mesh_object.location = (10, 5, 2)
+        bpy.context.scene.collection.objects.link(mesh_object)
+        bpy.context.view_layer.update()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / "moved.city.json"
+            CityJSONExporter(
+                str(output_path), check_for_duplicates=False, precision=3
+            ).execute()
+            exported = json.loads(output_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(
+            exported["metadata"]["geographicalExtent"],
+            [10.0, 5.0, 2.0, 11.0, 6.0, 2.0],
+        )
+
     def test_addon_registration_and_operator(self) -> None:
         Up3date.register()
         self._addon_registered = True
