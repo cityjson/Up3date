@@ -231,6 +231,44 @@ class BlenderIntegrationTests(unittest.TestCase):
                         self.assertEqual(exported[key], source[key])
                 CityJSONDocument.from_dict(exported)
 
+    def test_linked_solid_duplicates_export_with_world_translation(self) -> None:
+        first = create_mesh_object(
+            "0: [LoD1] solid-1",
+            [(0, 0, 0), (1, 0, 0), (0, 1, 0)],
+            [(0, 1, 2)],
+            [],
+            [],
+        )
+        first["type"] = "Solid"
+        first["lod"] = "1"
+        second = bpy.data.objects.new("0: [LoD1] solid-2", first.data)
+        second["type"] = "Solid"
+        second["lod"] = "1"
+        second.location.x = 10
+        collection = bpy.context.scene.collection
+        collection.objects.link(first)
+        collection.objects.link(second)
+        bpy.context.view_layer.update()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / "solids.city.json"
+            CityJSONExporter(
+                str(output_path), check_for_duplicates=False, precision=3
+            ).execute()
+            exported = json.loads(output_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(len(exported["vertices"]), 6)
+        for city_object_id, expected in (
+            ("solid-1", [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
+            ("solid-2", [[10.0, 0.0, 0.0], [11.0, 0.0, 0.0], [10.0, 1.0, 0.0]]),
+        ):
+            boundary = exported["CityObjects"][city_object_id]["geometry"][0][
+                "boundaries"
+            ][0][0][0]
+            self.assertEqual(
+                [exported["vertices"][index] for index in boundary], expected
+            )
+
     def test_transformed_solid_with_semantics_round_trip(self) -> None:
         cityjson = {
             "type": "CityJSON",

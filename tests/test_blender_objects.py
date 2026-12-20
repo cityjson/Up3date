@@ -15,7 +15,7 @@ from Up3date.blender.material import (
 )
 from Up3date.models.city_objects import Building, GenericCityObject
 from Up3date.models.cityjson import CityJSONDocument, Transform
-from Up3date.models.geomprimitives import MultiSurface
+from Up3date.models.geomprimitives import MultiSurface, Solid
 
 
 class FakeBlenderObject(dict):
@@ -239,8 +239,8 @@ def test_export_geometry_and_semantics_writes_multi_surface(monkeypatch):
     monkeypatch.setattr(exporter, "store_semantic_surfaces", lambda *_args: {})
     monkeypatch.setattr(
         exporter,
-        "write_vertices_to_cityjson",
-        lambda _obj, vertex, target: target.vertices.append(list(vertex)),
+        "vertex_to_cityjson_coordinates",
+        lambda _obj, vertex: list(vertex),
     )
     monkeypatch.setattr(
         exporter,
@@ -256,6 +256,44 @@ def test_export_geometry_and_semantics_writes_multi_surface(monkeypatch):
     assert geometry.boundaries == [[[0, 1]]]
     assert doc.vertices == [[0, 0, 0], [1, 0, 0]]
     assert linked_faces == faces
+
+
+class TranslationMatrix:
+    def __init__(self, x=0.0, y=0.0, z=0.0):
+        self.x = x
+        self.y = y
+        self.z = z
+
+    def __matmul__(self, vector):
+        return (vector[0] + self.x, vector[1] + self.y, vector[2] + self.z)
+
+
+def test_export_geometry_and_semantics_applies_world_translation_to_solid_dedup():
+    doc = CityJSONDocument(
+        city_objects={
+            "solid-1": GenericCityObject(geometry=[Solid(lod="1")]),
+            "solid-2": GenericCityObject(geometry=[Solid(lod="1")]),
+        }
+    )
+    vertices = [SimpleNamespace(co=(0, 0, 0)), SimpleNamespace(co=(1, 0, 0))]
+    faces = [SimpleNamespace(index=0, vertices=[0, 1])]
+    first = FakeBlenderObject(type="Solid")
+    second = FakeBlenderObject(type="Solid")
+    first.matrix_world = TranslationMatrix()
+    second.matrix_world = TranslationMatrix(x=10, y=5, z=2)
+    vertex_indices = {}
+
+    next_index = exporter.CityJSONExporter.export_geometry_and_semantics(
+        first, doc, "solid-1", faces, vertices, vertex_indices, 0
+    )
+    next_index = exporter.CityJSONExporter.export_geometry_and_semantics(
+        second, doc, "solid-2", faces, vertices, vertex_indices, next_index
+    )
+
+    assert next_index == 4
+    assert doc.vertices == [[0, 0, 0], [1, 0, 0], [10, 5, 2], [11, 5, 2]]
+    assert doc.city_objects["solid-1"].geometry[0].boundaries == [[[[0, 1]]]]
+    assert doc.city_objects["solid-2"].geometry[0].boundaries == [[[[2, 3]]]]
 
 
 def test_initialize_document_returns_new_documents():

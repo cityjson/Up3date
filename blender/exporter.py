@@ -34,7 +34,7 @@ from .cityjson_utils import (
     link_face_semantic_surface,
     remove_vertex_duplicates,
     store_semantic_surfaces,
-    write_vertices_to_cityjson,
+    vertex_to_cityjson_coordinates,
 )
 from .material import (
     BasicMaterialFactory,
@@ -229,13 +229,16 @@ class CityJSONExporter:
                     original_index = object_faces[face.index].vertices[i]
                     get_vertex = object_verts[original_index]
 
-                    # Write vertex to CityJSON here so the world_matrix is always the
-                    # correct one for each object.
-                    write_vertices_to_cityjson(city_object, get_vertex.co, doc)
+                    # Compute the final coordinates once so deduplication keys
+                    # reflect each object's world transform.
+                    vertex_coords = vertex_to_cityjson_coordinates(
+                        city_object, get_vertex.co
+                    )
+                    doc.vertices.append(vertex_coords)
                     vertex_key = (
-                        float(get_vertex.co[0]),
-                        float(get_vertex.co[1]),
-                        float(get_vertex.co[2]),
+                        float(vertex_coords[0]),
+                        float(vertex_coords[1]),
+                        float(vertex_coords[2]),
                     )
                     vertex_indices.setdefault(vertex_key, cj_next_index)
                     geom.boundaries[face.index][0].append(cj_next_index)
@@ -252,19 +255,22 @@ class CityJSONExporter:
                 for i in range(len(object_faces[face.index].vertices)):
                     original_index = object_faces[face.index].vertices[i]
                     get_vertex = object_verts[original_index]
+                    vertex_coords = vertex_to_cityjson_coordinates(
+                        city_object, get_vertex.co
+                    )
                     vertex_key = (
-                        float(get_vertex.co[0]),
-                        float(get_vertex.co[1]),
-                        float(get_vertex.co[2]),
+                        float(vertex_coords[0]),
+                        float(vertex_coords[1]),
+                        float(vertex_coords[2]),
                     )
                     if vertex_key in vertex_indices:
                         vert_index = vertex_indices[vertex_key]
-                        geom.boundaries[0][face.index][0].append(vert_index)
                     else:
-                        write_vertices_to_cityjson(city_object, get_vertex.co, doc)
+                        doc.vertices.append(vertex_coords)
                         vertex_indices[vertex_key] = cj_next_index
-                        geom.boundaries[0][face.index][0].append(cj_next_index)
+                        vert_index = cj_next_index
                         cj_next_index += 1
+                    geom.boundaries[0][face.index][0].append(vert_index)
 
                 link_face_semantic_surface(
                     doc, city_object, index, city_object_id, semantic_surfaces, face
