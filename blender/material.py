@@ -4,7 +4,7 @@ This module provides a set of factory classes to create materials
 based on the semantics of the CityJSON file.
 """
 
-from typing import ClassVar, Protocol, cast
+from typing import Any, ClassVar, Protocol, cast
 
 import bpy
 
@@ -68,12 +68,11 @@ class BasicMaterialFactory:
             return mats, values
         semantics = getattr(geometry, "semantics", None)
         if semantics is not None:
-            values = cast(list[int | None], semantics.values)
-
             for surface in semantics.surfaces:
                 mats.append(self.get_material(surface))
 
-            values = cast(list[int | None], clean_list(values))
+            cleaned_values = clean_list(cast(list[Any], semantics.values))
+            values = cast(list[int | None], cleaned_values or [])
 
         return mats, values
 
