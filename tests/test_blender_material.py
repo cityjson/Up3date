@@ -114,3 +114,21 @@ def test_city_object_type_material_factory_reuses_type_material(material_store):
         [],
     )
     assert factory.get_materials() == ([], [])
+
+
+def test_basic_factory_handles_null_and_empty_semantics_values():
+    null_geometry = MultiSurface(
+        lod="1", semantics=GeometrySemantics(surfaces=[Semantics(type="WallSurface")], values=None)
+    )
+    empty_geometry = MultiSurface(
+        lod="1", semantics=GeometrySemantics(surfaces=[Semantics(type="WallSurface")], values=[])
+    )
+    factory = BasicMaterialFactory()
+
+    null_materials, null_values = factory.get_materials(geometry=null_geometry)
+    empty_materials, empty_values = factory.get_materials(geometry=empty_geometry)
+
+    assert len(null_materials) == 1
+    assert null_values == []
+    assert len(empty_materials) == 1
+    assert empty_values == []

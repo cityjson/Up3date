@@ -28,10 +28,10 @@ CITYJSON_GEOMETRY_PROPERTY = "cityjson_geometry"
 CITYJSON_DOCUMENT_EXTRAS_PROPERTY = "cityjson_document_extras"
 
 
-def clean_list(values: list[Any]) -> list[Any]:
+def clean_list(values: list[Any] | None) -> list[Any] | None:
     """Creates a list of non list in case lists nested in lists exist"""
 
-    while isinstance(values[0], list):
+    while isinstance(values, list) and values and isinstance(values[0], list):
         values = values[0]
 
     return values
