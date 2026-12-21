@@ -301,3 +301,37 @@ def test_export_parent_child_avoids_duplicates():
 
     assert parent_model.children == ["child"]
     assert child_model.parents == ["parent"]
+
+
+def test_export_parent_child_includes_mesh_children_with_distinct_ids():
+    parent = SimpleNamespace(
+        name="parent", parent=None, type="EMPTY", get=lambda key: "parent" if key == "cityjson_id" else None
+    )
+    child = SimpleNamespace(
+        name="child", parent=parent, type="MESH", get=lambda key: "child" if key == "cityjson_id" else None
+    )
+    bpy.data.objects = [parent, child]
+    parent_model = GenericCityObject()
+    child_model = GenericCityObject()
+    doc = CityJSONDocument(city_objects={"parent": parent_model, "child": child_model})
+
+    cityjson_utils.export_parent_child(doc)
+
+    assert parent_model.children == ["child"]
+    assert child_model.parents == ["parent"]
+
+
+def test_export_parent_child_skips_objects_sharing_parent_id():
+    def make_get(cid):
+        return lambda key: cid if key == "cityjson_id" else None
+
+    parent = SimpleNamespace(name="parent", parent=None, type="EMPTY", get=make_get("same"))
+    child = SimpleNamespace(name="mesh", parent=parent, type="MESH", get=make_get("same"))
+    bpy.data.objects = [parent, child]
+    parent_model = GenericCityObject()
+    doc = CityJSONDocument(city_objects={"same": parent_model})
+
+    cityjson_utils.export_parent_child(doc)
+
+    assert parent_model.children == []
+    assert parent_model.parents == []

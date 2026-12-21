@@ -272,9 +272,15 @@ def export_parent_child(doc: CityJSONDocument) -> None:
     """Stores parent/child relationships in doc.city_objects from Blender."""
     print("\nSaving parents-children relations...")
     for city_object in bpy.data.objects:
-        if city_object.parent and city_object.type == "EMPTY":
+        if city_object.parent:
             parent_id = get_cityjson_id(city_object.parent)
             child_id = get_cityjson_id(city_object)
+            # A Blender object may share the CityJSON id of its parent (for
+            # example an imported geometry mesh attached to its owner EMPTY).
+            # Such objects represent the same CityJSON object, not a parent /
+            # child relation.
+            if parent_id == child_id:
+                continue
             parent_co = doc.city_objects.get(parent_id)
             child_co = doc.city_objects.get(child_id)
             if (
