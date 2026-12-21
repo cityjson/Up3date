@@ -507,3 +507,15 @@ class TestCityObjectFromDict:
     def test_all_types_dispatch(self, type_str):
         obj = city_object_from_dict({"type": type_str, "geometry": []})
         assert obj.type == type_str
+
+
+class TestEmptyGeometrySerialization:
+    def test_to_dict_omits_empty_geometry(self):
+        d = Building().to_dict()
+        assert "geometry" not in d
+
+    def test_extension_object_and_core_object_both_omit_empty_geometry(self):
+        core = Building.from_dict({"type": "Building", "geometry": []})
+        extension = ExtensionObject.from_dict({"type": "+Thing", "geometry": []})
+        assert "geometry" not in core.to_dict()
+        assert "geometry" not in extension.to_dict()
