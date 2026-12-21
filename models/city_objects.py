@@ -157,7 +157,7 @@ class _AbstractCityObject:
             d["children"] = self.children
         if self.geographical_extent is not None:
             d["geographicalExtent"] = self.geographical_extent
-        if hasattr(self, "geometry"):
+        if hasattr(self, "geometry") and self.geometry:
             d["geometry"] = [g.to_dict() for g in self.geometry]
         if hasattr(self, "address") and self.address:
             d["address"] = [a.to_dict() for a in self.address]
